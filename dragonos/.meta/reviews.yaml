@@ -1,0 +1,7 @@
+# Review tracking - updated automatically by dragon CLI
+weekly:
+  last: null
+  interval_days: 7
+monthly:
+  last: null
+  interval_days: 30

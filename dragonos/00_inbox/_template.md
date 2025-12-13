@@ -1,0 +1,6 @@
+# {{title}}
+
+{{content}}
+
+---
+*Captured: {{date}}*

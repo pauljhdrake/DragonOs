@@ -96,14 +96,72 @@ The key insight: **the inbox and sync kept working even when you didn't.** Your 
 
 ---
 
+## Handwritten Notes Workflow
+
+DragonOS supports handwritten notes captured via Obsidian mobile:
+
+### Capture on Phone (Android)
+
+**Method 1: Paste Image (Easiest)**
+1. Take photo with camera app
+2. Open Obsidian → `90_handwritten_raw/`
+3. Create or open a note
+4. Long-press in the note → **Paste**
+5. Image embeds automatically from clipboard
+6. Syncs via Syncthing
+
+**Method 2: Image Markdown Syntax**
+1. Take photo with camera app (saved to DCIM/Camera)
+2. Open Obsidian → `90_handwritten_raw/`
+3. Create a note
+4. Type: `![[]]` (two square brackets)
+5. Between the brackets, start typing the image filename
+6. Obsidian will suggest images from your vault
+7. Or manually type the full path: `![](path/to/image.jpg)`
+
+**Method 3: Share to Obsidian**
+1. Take photo with camera app
+2. Open the photo in Gallery
+3. Tap Share → Obsidian
+4. Choose `90_handwritten_raw/` folder
+5. Obsidian creates a note with the image
+6. Syncs via Syncthing
+
+**Method 4: File Manager**
+1. Take photo with camera app
+2. Use a file manager app to copy/move the image
+3. Navigate to your Obsidian vault folder
+4. Paste into `90_handwritten_raw/` or vault's attachment folder
+5. In Obsidian, create note and link: `![](image-name.jpg)`
+
+### Process on Desktop
+
+```bash
+dragon unprocessed           # See what needs processing
+dragon process handwritten   # Get instructions
+```
+
+Then manually:
+1. Open the note with the photo (or use `dragon unprocessed` to list them)
+2. Extract key points into the note text
+3. Add frontmatter: `processed: true` when done
+
+The photo stays as a reference, but the text makes it searchable and actionable.
+
+---
+
 ## CLI Commands Reference
 
 | Command | Purpose |
 |---------|---------|
-| `dragon` | Show daily briefing (focus, inbox count, stale items, due dates) |
+| `dragon` | Show daily briefing (focus, tasks, inbox, wins from yesterday) |
 | `dragon new` | Create today's daily log |
 | `dragon add "text"` | Capture to inbox |
 | `dragon today` | Show/edit today's log |
+| `dragon task add` | Add a task (with optional due date) |
+| `dragon task list` | List all pending tasks |
+| `dragon task done <id>` | Complete a task |
+| `dragon process` | Process inbox items interactively |
 | `dragon inbox` | List inbox items |
 | `dragon projects` | List active projects with last-touched date |
 | `dragon stale` | List items not touched in N days |

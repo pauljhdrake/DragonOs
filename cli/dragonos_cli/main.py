@@ -5,7 +5,9 @@ import click
 from .commands.briefing import briefing
 from .commands.capture import add
 from .commands.daily import new, today
+from .commands.process import process
 from .commands.review import inbox, projects, review, stale, unprocessed
+from .commands.tasks import task
 
 
 @click.group(invoke_without_command=True)
@@ -23,6 +25,8 @@ def cli(ctx):
 cli.add_command(new)
 cli.add_command(today)
 cli.add_command(add)
+cli.add_command(task)
+cli.add_command(process)
 cli.add_command(inbox)
 cli.add_command(projects)
 cli.add_command(stale)

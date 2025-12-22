@@ -31,6 +31,16 @@ The CLI uses editors in this order:
 3. `nvim` (if available)
 4. `micro`
 
+### Dragon Display
+
+Control the dragon shown in the briefing:
+
+```bash
+export DRAGONOS_DRAGON=emoji  # Default: 🐉
+export DRAGONOS_DRAGON=ascii  # ASCII art dragon
+export DRAGONOS_DRAGON=none   # No dragon (minimal)
+```
+
 ## Commands
 
 ### Daily Briefing

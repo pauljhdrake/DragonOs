@@ -4,6 +4,17 @@ import os
 import shutil
 from pathlib import Path
 
+# ASCII Dragon Art
+DRAGON_ART = """
+    /\\_/\\
+   ( o.o )
+    > ^ <    ~RAWR~
+   /|   |\\
+  (_|   |_)
+"""
+
+DRAGON_EMOJI = "🐉"
+
 
 def get_dragonos_home() -> Path:
     """Get the DragonOS data directory.
@@ -17,6 +28,21 @@ def get_dragonos_home() -> Path:
         return Path(env_home).expanduser()
 
     return Path.home() / ".local" / "share" / "dragonos"
+
+
+def get_dragon_display() -> str:
+    """Get dragon display preference.
+
+    Returns 'emoji', 'ascii', or 'none' based on DRAGONOS_DRAGON env var.
+    Defaults to 'emoji'.
+    """
+    dragon_pref = os.environ.get("DRAGONOS_DRAGON", "emoji").lower()
+    if dragon_pref in ("ascii", "art"):
+        return "ascii"
+    elif dragon_pref in ("none", "off", "no"):
+        return "none"
+    else:
+        return "emoji"
 
 
 def get_editor() -> str:

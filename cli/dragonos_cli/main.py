@@ -8,6 +8,7 @@ from .commands.daily import new, today
 from .commands.process import process
 from .commands.review import inbox, projects, review, stale, unprocessed
 from .commands.tasks import task
+from .commands.tui import tui
 
 
 @click.group(invoke_without_command=True)
@@ -32,6 +33,7 @@ cli.add_command(projects)
 cli.add_command(stale)
 cli.add_command(unprocessed)
 cli.add_command(review)
+cli.add_command(tui)
 
 
 def main():

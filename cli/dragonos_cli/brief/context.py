@@ -14,7 +14,7 @@ from ..data import (
     get_unprocessed_handwritten,
     today_log_exists,
 )
-from ..tasks import TaskManager
+from ..tasksource import get_backend
 from ..utils import friendly_age, is_review_due
 
 
@@ -60,7 +60,7 @@ def _calendar_lines() -> tuple[list[str], str]:
 
 
 def gather_context() -> BriefingContext:
-    tm = TaskManager(META_DIR)
+    tm = get_backend()
     ctx = BriefingContext(
         date=dt.date.today(),
         focus=get_today_focus(),

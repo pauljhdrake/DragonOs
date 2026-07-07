@@ -15,7 +15,8 @@ from ..config import (
     get_dragon_display,
     get_editor,
 )
-from ..tasks import TaskManager, parse_friendly_date
+from ..tasks import parse_friendly_date
+from ..tasksource import get_backend
 from ..utils import get_first_heading, open_in_editor, read_body
 
 
@@ -62,7 +63,7 @@ def _process_inbox():
 
     click.secho(header, bold=True, fg="cyan")
 
-    tm = TaskManager(META_DIR)
+    tm = get_backend()
 
     for i, item_file in enumerate(items, 1):
         click.secho(f"─" * 50, dim=True)
@@ -129,7 +130,7 @@ def _process_inbox():
     click.secho(complete_msg, fg="green", bold=True)
 
 
-def _inbox_to_task(item_file: Path, tm: TaskManager, title: str):
+def _inbox_to_task(item_file: Path, tm, title: str):
     """Convert inbox item to task."""
     click.echo()
     due_input = click.prompt(

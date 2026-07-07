@@ -6,8 +6,8 @@ from ..zoho.auth import ZohoAuthError, exchange_grant_code
 from ..zoho.calendar import ZohoCalendarProvider, list_calendars
 from ..zoho.config import (
     ACCOUNTS_HOST,
-    CALENDAR_SCOPE,
     DEFAULT_REGION,
+    SCOPES,
     ZohoConfig,
     is_configured,
 )
@@ -25,8 +25,8 @@ def auth():
     click.echo()
     click.echo("1. Go to the Zoho API Console: https://api-console.zoho.eu/")
     click.echo("2. Create a 'Self Client' and copy its Client ID and Client Secret.")
-    click.echo("3. On the 'Generate Code' tab, enter this scope:")
-    click.secho(f"      {CALENDAR_SCOPE}", fg="cyan")
+    click.echo("3. On the 'Generate Code' tab, enter this scope (calendar + tasks + mail):")
+    click.secho(f"      {SCOPES}", fg="cyan")
     click.echo("   pick a duration, generate, and copy the grant code (valid ~10 min).")
     click.echo()
 
@@ -57,6 +57,7 @@ def auth():
         refresh_token=refresh_token,
         calendar_uid="",
         region=region,
+        scopes=SCOPES,
     )
 
     try:

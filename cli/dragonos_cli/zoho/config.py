@@ -26,9 +26,28 @@ CALENDAR_HOST = {
     "com.au": "calendar.zoho.com.au",
     "jp": "calendar.zoho.jp",
 }
+MAIL_HOST = {
+    "eu": "mail.zoho.eu",
+    "com": "mail.zoho.com",
+    "in": "mail.zoho.in",
+    "com.au": "mail.zoho.com.au",
+    "jp": "mail.zoho.jp",
+}
 
 DEFAULT_REGION = "eu"
-CALENDAR_SCOPE = "ZohoCalendar.event.READ,ZohoCalendar.calendar.READ"
+
+# One re-auth grants everything DragonOS needs: calendar (read), tasks (two-way
+# via Zoho ToDo), and mail (read, for the email catch-all capture).
+SCOPES = ",".join(
+    [
+        "ZohoCalendar.event.READ",
+        "ZohoCalendar.calendar.READ",
+        "ZohoMail.tasks.ALL",
+        "ZohoMail.accounts.READ",
+        "ZohoMail.messages.READ",
+        "ZohoMail.folders.READ",
+    ]
+)
 
 
 def config_dir() -> Path:
@@ -49,6 +68,7 @@ class ZohoConfig:
     refresh_token: str
     calendar_uid: str
     region: str = DEFAULT_REGION
+    scopes: str = ""
 
     @property
     def accounts_host(self) -> str:
@@ -58,10 +78,18 @@ class ZohoConfig:
     def calendar_host(self) -> str:
         return CALENDAR_HOST.get(self.region, CALENDAR_HOST[DEFAULT_REGION])
 
+    @property
+    def mail_host(self) -> str:
+        return MAIL_HOST.get(self.region, MAIL_HOST[DEFAULT_REGION])
+
     def save(self) -> None:
         config_dir().mkdir(parents=True, exist_ok=True)
         CONFIG_PATH.write_text(json.dumps(asdict(self), indent=2))
         os.chmod(CONFIG_PATH, 0o600)
+        # Creds/scopes changed -> drop any cached access token so the next call
+        # mints a fresh one with the new scope (else re-auth silently no-ops for
+        # up to an hour).
+        TOKEN_CACHE_PATH.unlink(missing_ok=True)
 
     @classmethod
     def load(cls) -> "ZohoConfig | None":
@@ -75,14 +103,25 @@ class ZohoConfig:
                 refresh_token=data["refresh_token"],
                 calendar_uid=data["calendar_uid"],
                 region=data.get("region", DEFAULT_REGION),
+                scopes=data.get("scopes", ""),
             )
         except (json.JSONDecodeError, KeyError):
             return None
 
 
 def is_configured() -> bool:
-    """True if a usable Zoho config exists on disk."""
+    """True if a usable Zoho config exists on disk (calendar-capable)."""
     cfg = ZohoConfig.load()
     return cfg is not None and all(
         (cfg.client_id, cfg.client_secret, cfg.refresh_token, cfg.calendar_uid)
+    )
+
+
+def tasks_configured() -> bool:
+    """True if the granted token includes the Zoho Mail tasks scope."""
+    cfg = ZohoConfig.load()
+    return (
+        cfg is not None
+        and bool(cfg.refresh_token)
+        and "ZohoMail.tasks" in (cfg.scopes or "")
     )

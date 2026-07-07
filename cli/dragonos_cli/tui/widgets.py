@@ -27,7 +27,7 @@ from ..data import (
     get_unprocessed_handwritten,
     today_log_exists,
 )
-from ..tasks import TaskManager
+from ..tasksource import get_backend
 from ..utils import friendly_age, get_file_mtime, get_title, is_review_due
 
 
@@ -174,20 +174,40 @@ class TasksCard(OptionList):
         ("a", "add", "Add task"),
     ]
 
-    _GROUPS = [
-        ("get_overdue_tasks", "⚠", "red"),
-        ("get_today_tasks", "●", "yellow"),
-    ]
-
     def on_mount(self) -> None:
         self.refresh_data()
 
     def refresh_data(self) -> None:
+        # Load in a worker so a Zoho network fetch never blocks the UI.
+        self._load()
+
+    @work(exclusive=True, thread=True)
+    def _load(self) -> None:
+        try:
+            tm = get_backend()
+            data = (
+                tm.get_overdue_tasks(),
+                tm.get_today_tasks(),
+                tm.get_upcoming_tasks(days=3),
+                tm.get_pending_tasks(),
+            )
+        except Exception as exc:  # network/auth issues shouldn't crash the card
+            self.app.call_from_thread(self._render_error, str(exc))
+            return
+        self.app.call_from_thread(self._render_tasks, *data)
+
+    def _render_error(self, msg: str) -> None:
+        self.clear_options()
+        self.border_title = "✅ Tasks"
+        self.add_option(Option(Text(f"⚠ {msg[:38]}", style="red"), disabled=True))
+
+    def _render_tasks(self, overdue, today, upcoming, pending) -> None:
         highlighted = self.highlighted
         self.clear_options()
-        tm = TaskManager(META_DIR)
-        pending = tm.get_pending_tasks()
         self.border_title = f"✅ Tasks ({len(pending)})"
+        set_overdue = getattr(self.app, "set_overdue", None)
+        if callable(set_overdue):
+            set_overdue(len(overdue))
 
         if not pending:
             self.add_option(Option(Text("No pending tasks 🎉", style="dim"), disabled=True))
@@ -207,9 +227,9 @@ class TasksCard(OptionList):
                     label.append(f"  {task.due}", style="dim cyan")
                 self.add_option(Option(label, id=task.id))
 
-        add_group(tm.get_overdue_tasks(), "⚠", "red")
-        add_group(tm.get_today_tasks(), "●", "yellow")
-        add_group(tm.get_upcoming_tasks(days=3), "○", "cyan")
+        add_group(overdue, "⚠", "red")
+        add_group(today, "●", "yellow")
+        add_group(upcoming, "○", "cyan")
         add_group([t for t in pending if t.id not in seen], "□", "white")
 
         if highlighted is not None and self.option_count:

@@ -2,8 +2,9 @@
 
 import click
 
-from ..config import DRAGONOS_HOME, META_DIR, ensure_structure
-from ..tasks import TaskManager, parse_friendly_date
+from ..config import DRAGONOS_HOME, ensure_structure
+from ..tasks import parse_friendly_date
+from ..tasksource import backend_name, get_backend
 
 
 @click.command("task")
@@ -20,7 +21,7 @@ def task(action: str, args: tuple[str, ...]):
         dragon task delete abc123
     """
     ensure_structure(DRAGONOS_HOME)
-    tm = TaskManager(META_DIR)
+    tm = get_backend()
 
     if action == "add":
         _add_task(tm, args)
@@ -32,7 +33,7 @@ def task(action: str, args: tuple[str, ...]):
         _delete_task(tm, args)
 
 
-def _add_task(tm: TaskManager, args: tuple[str, ...]):
+def _add_task(tm, args: tuple[str, ...]):
     """Add a new task."""
     if not args:
         click.echo("Error: task title required")
@@ -65,40 +66,19 @@ def _add_task(tm: TaskManager, args: tuple[str, ...]):
     click.echo(f"  ID: {task.id}")
 
 
-def _list_tasks(tm: TaskManager, args: tuple[str, ...]):
-    """List tasks."""
-    show_all = "all" in args
+def _list_tasks(tm, args: tuple[str, ...]):
+    """List pending tasks, bucketed."""
+    overdue = tm.get_overdue_tasks()
+    today = tm.get_today_tasks()
+    upcoming = tm.get_upcoming_tasks(days=3650)
+    pending = tm.get_pending_tasks()
+    scheduled = {t.id for t in overdue + today + upcoming}
+    no_due = [t for t in pending if not t.due and t.id not in scheduled]
 
-    if show_all:
-        tasks = tm.load_tasks()
-        click.secho("All tasks:", bold=True)
-    else:
-        tasks = tm.get_pending_tasks()
-        click.secho("Pending tasks:", bold=True)
-
-    if not tasks:
+    click.secho(f"Pending tasks ({backend_name()}):", bold=True)
+    if not pending:
         click.echo("No tasks")
         return
-
-    # Group by status
-    overdue = []
-    today = []
-    upcoming = []
-    no_due = []
-
-    for t in tasks:
-        if t.status != "pending":
-            continue
-
-        if t.is_overdue():
-            overdue.append(t)
-        elif t.due == tm.load_tasks()[0].created if tasks else None:
-            today.append(t)
-        elif t.due:
-            upcoming.append(t)
-        else:
-            no_due.append(t)
-
     click.echo()
 
     if overdue:
@@ -115,7 +95,7 @@ def _list_tasks(tm: TaskManager, args: tuple[str, ...]):
 
     if upcoming:
         click.secho("📆 UPCOMING:", bold=True)
-        for t in sorted(upcoming, key=lambda x: x.due or "9999-12-31"):
+        for t in upcoming:
             click.echo(f"  [ ] {t.title}")
             click.secho(f"      Due: {t.due} | ID: {t.id}", dim=True)
 
@@ -125,19 +105,8 @@ def _list_tasks(tm: TaskManager, args: tuple[str, ...]):
             click.echo(f"  [ ] {t.title}")
             click.secho(f"      ID: {t.id}", dim=True)
 
-    if show_all:
-        completed = [t for t in tasks if t.status == "completed"]
-        if completed:
-            click.echo()
-            click.secho("✓ COMPLETED:", fg="green", dim=True)
-            for t in sorted(completed, key=lambda x: x.completed or "", reverse=True)[
-                :10
-            ]:
-                click.echo(f"  [✓] {t.title}")
-                click.secho(f"      Completed: {t.completed}", dim=True)
 
-
-def _complete_task(tm: TaskManager, args: tuple[str, ...]):
+def _complete_task(tm, args: tuple[str, ...]):
     """Mark a task as complete."""
     if not args:
         click.echo("Error: task ID required")
@@ -155,7 +124,7 @@ def _complete_task(tm: TaskManager, args: tuple[str, ...]):
     click.secho(f"✓ Completed: {task.title}", fg="green")
 
 
-def _delete_task(tm: TaskManager, args: tuple[str, ...]):
+def _delete_task(tm, args: tuple[str, ...]):
     """Delete a task."""
     if not args:
         click.echo("Error: task ID required")

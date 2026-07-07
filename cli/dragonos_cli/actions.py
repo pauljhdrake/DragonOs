@@ -14,7 +14,8 @@ from .config import (
     META_DIR,
     ensure_structure,
 )
-from .tasks import Task, TaskManager, parse_friendly_date
+from .tasks import Task, parse_friendly_date
+from .tasksource import get_backend
 from .utils import today_str
 
 DAILY_TEMPLATE = """---
@@ -64,12 +65,15 @@ def ensure_today_log() -> Path:
 
 
 def add_task(title: str, due_input: str = "") -> Task:
-    """Add a task, parsing a friendly due string ('tomorrow', 'in 3 days', ...)."""
+    """Add a task, parsing a friendly due string ('tomorrow', 'in 3 days', ...).
+
+    Routes through the active backend -- Zoho ToDo when connected, else local.
+    """
     ensure_structure(DRAGONOS_HOME)
     due = parse_friendly_date(due_input) if due_input.strip() else None
-    return TaskManager(META_DIR).add_task(title=title, due=due)
+    return get_backend().add_task(title=title, due=due)
 
 
 def complete_task(task_id: str) -> bool:
-    """Mark a task complete by id."""
-    return TaskManager(META_DIR).complete_task(task_id)
+    """Mark a task complete by id (Zoho ToDo when connected, else local)."""
+    return get_backend().complete_task(task_id)

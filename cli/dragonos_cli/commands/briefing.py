@@ -20,7 +20,7 @@ from ..data import (
     get_unprocessed_handwritten,
     get_yesterday_wins,
 )
-from ..tasks import TaskManager
+from ..tasksource import get_backend
 from ..utils import (
     is_review_due,
     today_str,
@@ -117,7 +117,7 @@ def briefing():
         click.echo()
 
     # Tasks
-    tm = TaskManager(META_DIR)
+    tm = get_backend()
     overdue = tm.get_overdue_tasks()
     today_tasks = tm.get_today_tasks()
     upcoming = tm.get_upcoming_tasks(days=3)

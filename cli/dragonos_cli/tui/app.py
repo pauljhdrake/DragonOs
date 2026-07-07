@@ -18,7 +18,7 @@ from textual.widgets import Footer, Header, Static, TabbedContent, TabPane
 from .. import actions
 from ..config import DRAGONOS_HOME, META_DIR, ensure_structure, get_editor
 from ..data import get_inbox_count
-from ..tasks import TaskManager
+from ..tasksource import get_backend
 from ..utils import open_in_editor, today_str
 from .briefing_view import BriefingView
 from .modals import CapturePrompt, TaskPrompt
@@ -128,9 +128,12 @@ class DragonApp(App):
 
     # -- shared refresh ---------------------------------------------------- #
     def _update_status(self) -> None:
-        status = self.query_one(StatusBar)
-        status.inbox = get_inbox_count()
-        status.overdue = len(TaskManager(META_DIR).get_overdue_tasks())
+        # inbox is a fast local read; overdue is set by the Tasks card's worker
+        # (avoids a blocking Zoho fetch here).
+        self.query_one(StatusBar).inbox = get_inbox_count()
+
+    def set_overdue(self, count: int) -> None:
+        self.query_one(StatusBar).overdue = count
 
     def refresh_all(self) -> None:
         for card in self.query(".card"):
@@ -158,8 +161,9 @@ class DragonApp(App):
 
     # -- card actions ------------------------------------------------------ #
     def complete_task(self, task_id: str) -> None:
-        task = TaskManager(META_DIR).get_task(task_id)
-        actions.complete_task(task_id)
+        backend = get_backend()
+        task = backend.get_task(task_id)
+        backend.complete_task(task_id)
         self.refresh_all()
         title = task.title if task else "task"
         self.notify(f"Completed ✓ {title[:30]}", timeout=1)

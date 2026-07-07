@@ -92,9 +92,9 @@ class CalendarCard(DragonCard):
             return t
         for ev in events:
             t.append(f"{ev.time_label()}  ", style="cyan")
-            t.append(f"{ev.title[:26]}\n")
+            t.append(f"{ev.title}\n")
             if ev.location:
-                t.append(f"      {ev.location[:26]}\n", style="dim")
+                t.append(f"      {ev.location}\n", style="dim")
         return t
 
 

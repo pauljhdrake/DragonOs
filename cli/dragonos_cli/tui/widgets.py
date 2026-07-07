@@ -11,10 +11,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from rich.text import Text
+from textual import work
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from ..config import META_DIR
+from ..zoho.calendar import Event, ZohoCalendarProvider
+from ..zoho.config import ZohoConfig, is_configured
 from ..data import (
     get_due_soon,
     get_inbox_count,
@@ -53,14 +56,45 @@ class DragonCard(Static):
 
 
 class CalendarCard(DragonCard):
-    """Today's calendar. Placeholder until the Zoho data source lands."""
+    """Today's calendar from Zoho. Falls back to a setup hint when unconfigured."""
 
     title = "📅 Calendar"
 
     def build(self) -> Text:
+        # Synchronous placeholder; the live fetch runs in refresh_data().
+        if not is_configured():
+            t = Text()
+            t.append("Zoho not connected\n\n", style="dim italic")
+            t.append("Run: dragon zoho auth", style="cyan")
+            return t
+        return Text("Loading today…", style="dim")
+
+    def refresh_data(self) -> None:
+        super().refresh_data()
+        if is_configured():
+            self._load()
+
+    @work(exclusive=True, thread=True)
+    def _load(self) -> None:
+        try:
+            cfg = ZohoConfig.load()
+            events = ZohoCalendarProvider(cfg).events_for_today()
+            content = self._render_events(events)
+        except Exception as exc:  # network/auth failures shouldn't crash the card
+            content = Text(f"⚠ {exc}", style="red")
+        self.app.call_from_thread(self.update, content)
+
+    @staticmethod
+    def _render_events(events: list[Event]) -> Text:
         t = Text()
-        t.append("Zoho not connected\n\n", style="dim italic")
-        t.append("Calendar arrives with the\nZoho sync layer (Phase D).", style="dim")
+        if not events:
+            t.append("Nothing scheduled today ✨", style="dim green")
+            return t
+        for ev in events:
+            t.append(f"{ev.time_label()}  ", style="cyan")
+            t.append(f"{ev.title[:26]}\n")
+            if ev.location:
+                t.append(f"      {ev.location[:26]}\n", style="dim")
         return t
 
 

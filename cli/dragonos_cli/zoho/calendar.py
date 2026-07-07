@@ -91,11 +91,6 @@ def _sort_key(event: Event) -> float:
         return float("inf")
 
 
-def _epoch_ms(d: dt.date, end_of_day: bool = False) -> int:
-    t = dt.time.max if end_of_day else dt.time.min
-    return int(dt.datetime.combine(d, t).timestamp() * 1000)
-
-
 class ZohoCalendarProvider:
     """Fetches events from Zoho Calendar over REST."""
 
@@ -111,8 +106,13 @@ class ZohoCalendarProvider:
             return json.loads(resp.read().decode())
 
     def events_between(self, start: dt.date, end: dt.date) -> list[Event]:
-        """Events in [start, end] (inclusive). Max 31-day span per Zoho."""
-        rng = json.dumps({"start": _epoch_ms(start), "end": _epoch_ms(end, True)})
+        """Events in [start, end] (inclusive). Max 31-day span per Zoho.
+
+        Zoho's `range` wants date strings (yyyyMMdd), not epoch millis.
+        """
+        rng = json.dumps(
+            {"start": start.strftime("%Y%m%d"), "end": end.strftime("%Y%m%d")}
+        )
         query = urllib.parse.urlencode({"range": rng})
         url = (
             f"https://{self.cfg.calendar_host}/api/v1/calendars/"

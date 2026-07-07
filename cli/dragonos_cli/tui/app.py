@@ -13,13 +13,14 @@ from pathlib import Path
 from textual.app import App, ComposeResult
 from textual.containers import Grid
 from textual.reactive import reactive
-from textual.widgets import Footer, Header, Static
+from textual.widgets import Footer, Header, Static, TabbedContent, TabPane
 
 from .. import actions
 from ..config import DRAGONOS_HOME, META_DIR, ensure_structure, get_editor
 from ..data import get_inbox_count
 from ..tasks import TaskManager
 from ..utils import open_in_editor, today_str
+from .briefing_view import BriefingView
 from .modals import CapturePrompt, TaskPrompt
 from .widgets import (
     AttentionCard,
@@ -69,6 +70,9 @@ class DragonApp(App):
     #attention {
         column-span: 2;
     }
+    BriefingView {
+        padding: 1 2;
+    }
     StatusBar {
         dock: bottom;
         height: 1;
@@ -96,18 +100,25 @@ class DragonApp(App):
     """
 
     BINDINGS = [
+        ("g", "generate", "Brief"),
+        ("b", "show_briefing", "Briefing"),
+        ("d", "show_dashboard", "Dashboard"),
         ("r", "refresh", "Refresh"),
         ("q", "quit", "Quit"),
     ]
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
-        with Grid(id="dashboard"):
-            yield CalendarCard()
-            yield TasksCard()
-            yield FocusCard()
-            yield InboxCard()
-            yield AttentionCard(id="attention")
+        with TabbedContent(initial="tab-briefing"):
+            with TabPane("Briefing", id="tab-briefing"):
+                yield BriefingView(id="briefing")
+            with TabPane("Dashboard", id="tab-dashboard"):
+                with Grid(id="dashboard"):
+                    yield CalendarCard()
+                    yield TasksCard()
+                    yield FocusCard()
+                    yield InboxCard()
+                    yield AttentionCard(id="attention")
         yield StatusBar()
         yield Footer()
 
@@ -126,11 +137,24 @@ class DragonApp(App):
             refresh = getattr(card, "refresh_data", None)
             if callable(refresh):
                 refresh()
+        self.query_one(BriefingView).load()
         self._update_status()
 
     def action_refresh(self) -> None:
         self.refresh_all()
         self.notify("Refreshed", timeout=1)
+
+    # -- briefing / navigation --------------------------------------------- #
+    def action_generate(self) -> None:
+        self.query_one(TabbedContent).active = "tab-briefing"
+        self.query_one(BriefingView).generate()
+        self.notify("Synthesising briefing…", timeout=2)
+
+    def action_show_briefing(self) -> None:
+        self.query_one(TabbedContent).active = "tab-briefing"
+
+    def action_show_dashboard(self) -> None:
+        self.query_one(TabbedContent).active = "tab-dashboard"
 
     # -- card actions ------------------------------------------------------ #
     def complete_task(self, task_id: str) -> None:

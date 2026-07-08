@@ -1,8 +1,6 @@
 """Briefing command - the default view when running `dragon`."""
 
 import random
-from datetime import date, timedelta
-from pathlib import Path
 
 import click
 
@@ -11,22 +9,20 @@ from ..config import (
     DRAGON_ART,
     DRAGON_EMOJI,
     DRAGONOS_HOME,
-    HANDWRITTEN_DIR,
-    INBOX_DIR,
     META_DIR,
-    PROJECTS_DIR,
     ensure_structure,
     get_dragon_display,
 )
-from ..tasks import TaskManager
+from ..data import (
+    get_inbox_count,
+    get_stale_projects,
+    get_today_focus,
+    get_unprocessed_handwritten,
+    get_yesterday_wins,
+)
+from ..tasksource import get_backend
 from ..utils import (
-    days_ago,
-    friendly_age,
-    get_file_mtime,
-    get_title,
     is_review_due,
-    parse_date,
-    read_frontmatter,
     today_str,
 )
 
@@ -41,136 +37,6 @@ ENCOURAGEMENTS = [
     "✨ Show up, even imperfectly. Set today's intention.",
     "🎪 Life is chaos. DragonOS has your back. Pick a focus.",
 ]
-
-
-def get_inbox_count() -> int:
-    """Count items in inbox (excluding README and templates)."""
-    if not INBOX_DIR.exists():
-        return 0
-    return len(
-        [
-            f
-            for f in INBOX_DIR.glob("*.md")
-            if not f.name.startswith("_") and f.name != "README.md"
-        ]
-    )
-
-
-def get_today_focus() -> str | None:
-    """Get today's focus from the daily log if it exists."""
-    today_file = DAILY_DIR / f"{today_str()}.md"
-    if not today_file.exists():
-        return None
-
-    content = today_file.read_text()
-
-    # Look for content under ## Focus heading
-    lines = content.split("\n")
-    in_focus = False
-    focus_lines = []
-
-    for line in lines:
-        if line.startswith("## Focus"):
-            in_focus = True
-            continue
-        elif line.startswith("## ") and in_focus:
-            break
-        elif in_focus and line.strip() and not line.startswith("What matters"):
-            focus_lines.append(line.strip())
-
-    if focus_lines:
-        return focus_lines[0].lstrip("- ")
-    return None
-
-
-def get_yesterday_wins() -> list[str]:
-    """Get completed tasks from yesterday's daily log."""
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
-    yesterday_file = DAILY_DIR / f"{yesterday}.md"
-
-    if not yesterday_file.exists():
-        return []
-
-    content = yesterday_file.read_text()
-    wins = []
-
-    # Look for checked tasks
-    for line in content.split("\n"):
-        stripped = line.strip()
-        if stripped.startswith("- [x]") or stripped.startswith("- [X]"):
-            task = stripped[5:].strip()
-            if task:
-                wins.append(task)
-
-    return wins[:5]  # Max 5 wins
-
-
-def get_stale_projects(days: int = 7) -> list[tuple[Path, int]]:
-    """Get projects not touched in N days."""
-    if not PROJECTS_DIR.exists():
-        return []
-
-    stale = []
-    for f in PROJECTS_DIR.glob("*.md"):
-        if f.name.startswith("_") or f.name == "README.md":
-            continue
-
-        frontmatter = read_frontmatter(f)
-        status = frontmatter.get("status", "active")
-
-        if status not in ("active", "paused"):
-            continue
-
-        mtime = get_file_mtime(f)
-        age = days_ago(mtime)
-
-        if age >= days:
-            stale.append((f, age))
-
-    return sorted(stale, key=lambda x: -x[1])
-
-
-def get_unprocessed_handwritten() -> int:
-    """Count unprocessed handwritten notes."""
-    if not HANDWRITTEN_DIR.exists():
-        return 0
-
-    count = 0
-    for f in HANDWRITTEN_DIR.glob("*.md"):
-        if f.name.startswith("_") or f.name == "README.md":
-            continue
-        frontmatter = read_frontmatter(f)
-        if not frontmatter.get("processed", False):
-            count += 1
-
-    return count
-
-
-def get_due_soon(days: int = 3) -> list[tuple[Path, str]]:
-    """Get projects with due dates in the next N days."""
-    if not PROJECTS_DIR.exists():
-        return []
-
-    upcoming = []
-    today = date.today()
-    threshold = today + timedelta(days=days)
-
-    for f in PROJECTS_DIR.glob("*.md"):
-        if f.name.startswith("_") or f.name == "README.md":
-            continue
-
-        frontmatter = read_frontmatter(f)
-        due = frontmatter.get("due")
-        status = frontmatter.get("status", "active")
-
-        if status != "active" or not due:
-            continue
-
-        due_date = parse_date(str(due))
-        if due_date and due_date <= threshold:
-            upcoming.append((f, str(due)))
-
-    return sorted(upcoming, key=lambda x: x[1])
 
 
 @click.command("briefing")
@@ -251,7 +117,7 @@ def briefing():
         click.echo()
 
     # Tasks
-    tm = TaskManager(META_DIR)
+    tm = get_backend()
     overdue = tm.get_overdue_tasks()
     today_tasks = tm.get_today_tasks()
     upcoming = tm.get_upcoming_tasks(days=3)

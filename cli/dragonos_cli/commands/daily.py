@@ -4,33 +4,9 @@ from pathlib import Path
 
 import click
 
+from ..actions import DAILY_TEMPLATE
 from ..config import DAILY_DIR, DRAGONOS_HOME, ensure_structure, get_editor
 from ..utils import open_in_editor, today_str
-
-DAILY_TEMPLATE = """---
-date: {date}
-energy:
----
-
-# {date}
-
-## Focus
-
-What matters most today?
-
--
-
-## Tasks
-
-- [ ]
-
-## Notes
-
-## End of Day
-
-*What worked? What didn't? What carries forward?*
-
-"""
 
 
 @click.command("new")

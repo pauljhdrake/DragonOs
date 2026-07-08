@@ -8,6 +8,7 @@ from .commands.capture import add
 from .commands.daily import new, today
 from .commands.process import process
 from .commands.review import inbox, projects, review, stale, unprocessed
+from .commands.sync import sync
 from .commands.tasks import task
 from .commands.tui import tui
 from .commands.zoho import zoho
@@ -38,6 +39,7 @@ cli.add_command(review)
 cli.add_command(tui)
 cli.add_command(zoho)
 cli.add_command(brief)
+cli.add_command(sync)
 
 
 def main():

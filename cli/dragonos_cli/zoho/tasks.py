@@ -141,3 +141,19 @@ class ZohoTasksProvider:
         self._request("DELETE", f"{self._base()}/{task_id}")
         self._cache = None
         return True
+
+    def edit_task(
+        self, task_id: str, title: str | None = None, due: str | None = None,
+        priority: str | None = None,
+    ) -> bool:
+        body: dict = {}
+        if title:
+            body["title"] = title
+        if due:
+            body["dueDate"] = _ddmmyyyy_from_iso(due)
+        if priority:
+            body["priority"] = priority
+        if body:
+            self._request("PUT", f"{self._base()}/{task_id}", body)
+            self._cache = None
+        return True

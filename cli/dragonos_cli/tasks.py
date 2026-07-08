@@ -136,6 +136,20 @@ class TaskManager:
                 break
         self.save_tasks(tasks)
 
+    def edit_task(
+        self, task_id: str, title: Optional[str] = None, due: Optional[str] = None
+    ) -> bool:
+        """Update a task's title and/or due date."""
+        task = self.get_task(task_id)
+        if not task:
+            return False
+        if title:
+            task.title = title
+        if due:
+            task.due = due
+        self.update_task(task)
+        return True
+
     def complete_task(self, task_id: str) -> bool:
         """Mark a task as completed."""
         task = self.get_task(task_id)

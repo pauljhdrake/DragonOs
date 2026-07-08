@@ -45,11 +45,18 @@ class TaskPrompt(ModalScreen[tuple[str, str] | None]):
 
     BINDINGS = [("escape", "cancel", "Cancel")]
 
+    def __init__(self, title: str = "", due: str = "", heading: str = "New task") -> None:
+        super().__init__()
+        self._title = title
+        self._due = due
+        self._heading = heading
+
     def compose(self) -> ComposeResult:
         with Vertical(id="prompt-box"):
-            yield Label("New task", id="prompt-title")
-            yield Input(placeholder="Task title", id="task-title")
+            yield Label(self._heading, id="prompt-title")
+            yield Input(value=self._title, placeholder="Task title", id="task-title")
             yield Input(
+                value=self._due,
                 placeholder="Due? (blank, 'tomorrow', 'in 3 days', YYYY-MM-DD)",
                 id="task-due",
             )

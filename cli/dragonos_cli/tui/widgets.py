@@ -172,7 +172,9 @@ class TasksCard(OptionList):
     BINDINGS = [
         ("space", "complete", "Complete"),
         ("a", "add", "Add task"),
+        ("e", "edit", "Edit"),
     ]
+    _by_id: dict[str, tuple[str, str]] = {}
 
     def on_mount(self) -> None:
         self.refresh_data()
@@ -209,6 +211,7 @@ class TasksCard(OptionList):
         if callable(set_overdue):
             set_overdue(len(overdue))
 
+        self._by_id = {}
         if not pending:
             self.add_option(Option(Text("No pending tasks 🎉", style="dim"), disabled=True))
             return
@@ -220,6 +223,7 @@ class TasksCard(OptionList):
                 if task.id in seen:
                     continue
                 seen.add(task.id)
+                self._by_id[task.id] = (task.title, task.due or "")
                 label = Text()
                 label.append(f"{glyph} ", style=style)
                 label.append(task.title[:34])
@@ -245,6 +249,15 @@ class TasksCard(OptionList):
 
     def action_add(self) -> None:
         self.app.add_task_flow()
+
+    def action_edit(self) -> None:
+        if self.highlighted is None:
+            return
+        option = self.get_option_at_index(self.highlighted)
+        if option.id is None:
+            return
+        title, due = self._by_id.get(option.id, ("", ""))
+        self.app.edit_task_flow(option.id, title, due)
 
 
 class InboxCard(OptionList):

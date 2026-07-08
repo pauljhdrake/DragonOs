@@ -180,6 +180,19 @@ class DragonApp(App):
 
         self.push_screen(TaskPrompt(), done)
 
+    def edit_task_flow(self, task_id: str, current_title: str, current_due: str) -> None:
+        def done(result: tuple[str, str] | None) -> None:
+            if not result:
+                return
+            title, due = result
+            actions.edit_task(task_id, title, due)
+            self.refresh_all()
+            self.notify(f"Updated: {title[:30]}", timeout=2)
+
+        self.push_screen(
+            TaskPrompt(title=current_title, due=current_due, heading="Edit task"), done
+        )
+
     def capture(self) -> None:
         def done(text: str | None) -> None:
             if not text:

@@ -77,3 +77,9 @@ def add_task(title: str, due_input: str = "") -> Task:
 def complete_task(task_id: str) -> bool:
     """Mark a task complete by id (Zoho ToDo when connected, else local)."""
     return get_backend().complete_task(task_id)
+
+
+def edit_task(task_id: str, title: str, due_input: str = "") -> bool:
+    """Update a task's title and/or due date (friendly due string parsed)."""
+    due = parse_friendly_date(due_input) if due_input.strip() else None
+    return get_backend().edit_task(task_id, title=title, due=due)

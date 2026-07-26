@@ -265,7 +265,7 @@ class InboxCard(OptionList):
 
     DEFAULT_CLASSES = "card"
     title = "📥 Inbox"
-    BINDINGS = [("a", "capture", "Capture")]
+    BINDINGS = [("a", "capture", "Capture"), ("p", "process", "Process")]
 
     def on_mount(self) -> None:
         self.refresh_data()
@@ -295,3 +295,10 @@ class InboxCard(OptionList):
 
     def action_capture(self) -> None:
         self.app.capture()
+
+    def action_process(self) -> None:
+        if self.highlighted is None:
+            return
+        option = self.get_option_at_index(self.highlighted)
+        if option and option.id:
+            self.app.process_inbox_item(Path(option.id))

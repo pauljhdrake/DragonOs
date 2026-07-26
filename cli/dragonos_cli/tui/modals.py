@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from textual import on
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Input, Label
+from textual.widgets import Input, Label, OptionList, Static
+from textual.widgets.option_list import Option
 
 
 class CapturePrompt(ModalScreen[str | None]):
@@ -80,3 +84,95 @@ class TaskPrompt(ModalScreen[tuple[str, str] | None]):
 
     def action_cancel(self) -> None:
         self.dismiss(None)
+
+
+class InboxProcessMenu(ModalScreen[str | None]):
+    """Triage menu for one inbox item. Dismisses with a disposition code
+    ('task' | 'project' | 'knowledge' | 'existing' | 'archive' | 'delete'), or
+    None to skip."""
+
+    BINDINGS = [
+        Binding("1", "choose('task')", "Task"),
+        Binding("2", "choose('project')", "New project"),
+        Binding("3", "choose('knowledge')", "Knowledge"),
+        Binding("4", "choose('existing')", "Existing project"),
+        Binding("5", "choose('archive')", "Archive"),
+        Binding("6", "choose('delete')", "Delete"),
+        Binding("escape", "cancel", "Skip"),
+    ]
+
+    def __init__(self, title: str, preview: str = "") -> None:
+        super().__init__()
+        self._title = title
+        self._preview = preview
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="prompt-box"):
+            yield Label(f"Process: {self._title}", id="prompt-title")
+            if self._preview:
+                yield Static(self._preview, id="process-preview")
+            yield Label(
+                "[1] Task   [2] New project   [3] Knowledge\n"
+                "[4] Existing project   [5] Archive   [6] Delete\n"
+                "Esc to skip",
+                id="prompt-hint",
+            )
+
+    def action_choose(self, code: str) -> None:
+        self.dismiss(code)
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
+class ProjectPicker(ModalScreen["Path | None"]):
+    """Pick an existing project. Dismisses with its path, or None."""
+
+    BINDINGS = [("escape", "cancel", "Cancel")]
+
+    def __init__(self, projects: list[Path], titles: list[str]) -> None:
+        super().__init__()
+        self._projects = projects
+        self._titles = titles
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="prompt-box"):
+            yield Label("Add to which project?", id="prompt-title")
+            yield OptionList(
+                *(Option(t, id=str(p)) for p, t in zip(self._projects, self._titles))
+            )
+
+    def on_mount(self) -> None:
+        self.query_one(OptionList).focus()
+
+    @on(OptionList.OptionSelected)
+    def _selected(self, event: OptionList.OptionSelected) -> None:
+        self.dismiss(Path(event.option.id) if event.option.id else None)
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
+class ConfirmModal(ModalScreen[bool]):
+    """Yes/no confirmation. Dismisses True on 'y', False otherwise."""
+
+    BINDINGS = [
+        ("y", "yes", "Yes"),
+        ("n", "cancel", "No"),
+        ("escape", "cancel", "No"),
+    ]
+
+    def __init__(self, question: str) -> None:
+        super().__init__()
+        self._question = question
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="prompt-box"):
+            yield Label(self._question, id="prompt-title")
+            yield Label("y / n", id="prompt-hint")
+
+    def action_yes(self) -> None:
+        self.dismiss(True)
+
+    def action_cancel(self) -> None:
+        self.dismiss(False)

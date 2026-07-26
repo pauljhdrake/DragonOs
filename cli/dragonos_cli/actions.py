@@ -8,15 +8,18 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import (
+    ARCHIVE_DIR,
     DAILY_DIR,
     DRAGONOS_HOME,
     INBOX_DIR,
+    KNOWLEDGE_DIR,
     META_DIR,
+    PROJECTS_DIR,
     ensure_structure,
 )
 from .tasks import Task, parse_friendly_date
 from .tasksource import get_backend
-from .utils import today_str
+from .utils import read_body, today_str
 
 DAILY_TEMPLATE = """---
 date: {date}
@@ -77,6 +80,89 @@ def add_task(title: str, due_input: str = "") -> Task:
 def complete_task(task_id: str) -> bool:
     """Mark a task complete by id (Zoho ToDo when connected, else local)."""
     return get_backend().complete_task(task_id)
+
+
+# -- inbox triage (shared by `dragon process` and the TUI) ----------------- #
+
+def _slug(title: str) -> str:
+    s = "".join(c if c.isalnum() or c in " -_" else "" for c in title)
+    return s.replace(" ", "_").lower() or "untitled"
+
+
+def _unique(path: Path) -> Path:
+    """A non-clashing variant of `path` (`name.md`, `name_1.md`, ...)."""
+    if not path.exists():
+        return path
+    i = 1
+    while (cand := path.with_name(f"{path.stem}_{i}{path.suffix}")).exists():
+        i += 1
+    return cand
+
+
+def list_projects() -> list[Path]:
+    """Existing project files (excludes `_`-prefixed and README)."""
+    if not PROJECTS_DIR.exists():
+        return []
+    return sorted(
+        f for f in PROJECTS_DIR.glob("*.md")
+        if not f.name.startswith("_") and f.name != "README.md"
+    )
+
+
+def inbox_to_task(path: Path, title: str, due_input: str = "") -> Task:
+    """Turn an inbox item into a task, then remove it from the inbox."""
+    task = add_task(title, due_input)
+    path.unlink()
+    return task
+
+
+def inbox_to_knowledge(path: Path, title: str) -> Path:
+    """Move an inbox item's content into a knowledge note; remove from inbox."""
+    ensure_structure(DRAGONOS_HOME)
+    KNOWLEDGE_DIR.mkdir(parents=True, exist_ok=True)
+    dest = _unique(KNOWLEDGE_DIR / f"{_slug(title)}.md")
+    dest.write_text(f"# {title}\n\n{read_body(path)}")
+    path.unlink()
+    return dest
+
+
+def inbox_to_new_project(path: Path, title: str) -> Path:
+    """Create a new project from an inbox item; remove from inbox."""
+    ensure_structure(DRAGONOS_HOME)
+    PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+    dest = _unique(PROJECTS_DIR / f"{_slug(title)}.md")
+    dest.write_text(
+        f"---\nstatus: active\ncreated: {today_str()}\n---\n\n"
+        f"# {title}\n\n{read_body(path)}\n\n## Tasks\n\n- [ ]\n\n## Notes\n\n"
+    )
+    path.unlink()
+    return dest
+
+
+def inbox_to_existing_project(path: Path, title: str, project_file: Path) -> None:
+    """Append an inbox item under a project's Notes section; remove from inbox."""
+    addition = f"\n\n### {title}\n*Added: {today_str()}*\n\n{read_body(path)}\n"
+    content = project_file.read_text()
+    if "## Notes" in content:
+        content = content.replace("## Notes", f"## Notes{addition}", 1)
+    else:
+        content += addition
+    project_file.write_text(content)
+    path.unlink()
+
+
+def inbox_archive(path: Path) -> Path:
+    """Move an inbox item to the archive (non-destructive alternative to delete)."""
+    ensure_structure(DRAGONOS_HOME)
+    ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    dest = _unique(ARCHIVE_DIR / path.name)
+    path.rename(dest)
+    return dest
+
+
+def inbox_delete(path: Path) -> None:
+    """Permanently remove an inbox item."""
+    path.unlink()
 
 
 def edit_task(task_id: str, title: str, due_input: str = "") -> bool:

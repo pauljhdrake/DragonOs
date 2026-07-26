@@ -19,9 +19,15 @@ from .. import actions
 from ..config import DRAGONOS_HOME, META_DIR, ensure_structure, get_editor
 from ..data import get_inbox_count
 from ..tasksource import get_backend
-from ..utils import open_in_editor, today_str
+from ..utils import get_title, open_in_editor, read_body, today_str
 from .briefing_view import BriefingView
-from .modals import CapturePrompt, TaskPrompt
+from .modals import (
+    CapturePrompt,
+    ConfirmModal,
+    InboxProcessMenu,
+    ProjectPicker,
+    TaskPrompt,
+)
 from .widgets import (
     AttentionCard,
     CalendarCard,
@@ -79,7 +85,7 @@ class DragonApp(App):
         background: $panel;
         color: $text-muted;
     }
-    CapturePrompt, TaskPrompt {
+    CapturePrompt, TaskPrompt, InboxProcessMenu, ProjectPicker, ConfirmModal {
         align: center middle;
     }
     #prompt-box {
@@ -96,6 +102,14 @@ class DragonApp(App):
     #prompt-hint {
         color: $text-muted;
         margin-top: 1;
+    }
+    #process-preview {
+        color: $text-muted;
+        margin-bottom: 1;
+    }
+    ProjectPicker OptionList {
+        height: auto;
+        max-height: 12;
     }
     """
 
@@ -202,6 +216,63 @@ class DragonApp(App):
             self.notify(f"Captured: {text[:30]}", timeout=2)
 
         self.push_screen(CapturePrompt("Capture to inbox", "What's on your mind?"), done)
+
+    def process_inbox_item(self, path: Path) -> None:
+        """Triage one inbox item from the dashboard, mirroring `dragon process`."""
+        title = get_title(path)
+        body = read_body(path)
+        preview = "\n".join(body.splitlines()[:4]) if body else ""
+
+        def routed(code: str | None) -> None:
+            if code == "task":
+                def add(result: tuple[str, str] | None) -> None:
+                    if not result:
+                        return
+                    new_title, due = result
+                    actions.inbox_to_task(path, new_title, due)
+                    self.refresh_all()
+                    self.notify(f"→ task: {new_title[:30]}", timeout=2)
+
+                self.push_screen(TaskPrompt(title=title, heading="Inbox → task"), add)
+            elif code == "project":
+                dest = actions.inbox_to_new_project(path, title)
+                self.refresh_all()
+                self.notify(f"→ project: {dest.name}", timeout=2)
+            elif code == "knowledge":
+                dest = actions.inbox_to_knowledge(path, title)
+                self.refresh_all()
+                self.notify(f"→ knowledge: {dest.name}", timeout=2)
+            elif code == "existing":
+                projects = actions.list_projects()
+                if not projects:
+                    self.notify("No projects yet — create one first.",
+                                severity="warning")
+                    return
+                titles = [get_title(p) for p in projects]
+
+                def picked(proj: Path | None) -> None:
+                    if not proj:
+                        return
+                    actions.inbox_to_existing_project(path, title, proj)
+                    self.refresh_all()
+                    self.notify(f"→ {proj.name}", timeout=2)
+
+                self.push_screen(ProjectPicker(projects, titles), picked)
+            elif code == "archive":
+                actions.inbox_archive(path)
+                self.refresh_all()
+                self.notify("Archived", timeout=2)
+            elif code == "delete":
+                def confirmed(ok: bool) -> None:
+                    if not ok:
+                        return
+                    actions.inbox_delete(path)
+                    self.refresh_all()
+                    self.notify("Deleted", timeout=1)
+
+                self.push_screen(ConfirmModal(f"Delete “{title[:40]}”?"), confirmed)
+
+        self.push_screen(InboxProcessMenu(title, preview), routed)
 
     def edit_focus(self) -> None:
         self.open_path(actions.ensure_today_log())

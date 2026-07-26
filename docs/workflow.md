@@ -150,14 +150,49 @@ The photo stays as a reference, but the text makes it searchable and actionable.
 
 ---
 
+## Reading Workflow (Zotero)
+
+DragonOS treats Zotero as your reference library and surfaces reading in the
+briefing. It is a **reader only** — it never writes to Zotero. Getting papers *in*
+is the filing system's job; DragonOS just shows them and links to them.
+
+**Two strands in the briefing:**
+- **To Read** — a Zotero collection you curate; your reading queue.
+- **Recently added** — papers newly in the library (deduped against To Read).
+
+**The reading loop:**
+
+1. A paper reaches Zotero (downloaded → filed, or emailed to your capture address →
+   `dragon sync` funnels the PDF in). Add it to the **To Read** collection to queue it.
+2. It shows up in your briefing under *Reading* until you deal with it.
+3. Read it in Zotero.
+4. **(Optional) capture the takeaway** while it's fresh — links back into Zotero:
+   ```bash
+   dragon cite <search terms> --into daily   # drops a link into today's log
+   dragon cite <search terms>                # just print/copy the link for a note
+   ```
+5. **Mark it read = remove it from the "To Read" collection in Zotero**
+   (right-click → *Remove Item from Collection*, or select and press Delete).
+   ⚠️ Not *Move to Trash* — that deletes it from the library. Removing from the
+   collection leaves the paper in Zotero (searchable, citable), just out of the queue.
+
+The briefing reads Zotero live, so once you remove an item the next `dragon brief`
+simply stops surfacing it — no sync to wait for.
+
+---
+
 ## CLI Commands Reference
 
 | Command | Purpose |
 |---------|---------|
-| `dragon` | Show daily briefing (focus, tasks, inbox, wins from yesterday) |
+| `dragon` | Show daily briefing (focus, tasks, inbox, reading, wins) |
+| `dragon tui` | Interactive dashboard (Briefing + Dashboard tabs) |
+| `dragon brief` | Synthesise today's briefing with the LLM (`--no-llm`, `--show`) |
 | `dragon new` | Create today's daily log |
 | `dragon add "text"` | Capture to inbox |
 | `dragon today` | Show/edit today's log |
+| `dragon sync` | Pull emailed captures; funnel emailed PDFs toward Zotero |
+| `dragon cite "text"` | Search Zotero → pasteable link (`--into daily`) |
 | `dragon task add` | Add a task (with optional due date) |
 | `dragon task list` | List all pending tasks |
 | `dragon task done <id>` | Complete a task |

@@ -33,6 +33,17 @@ class MailItem:
     received: str  # epoch ms as returned by Zoho
 
 
+@dataclass
+class Attachment:
+    attachment_id: str
+    name: str
+    size: int  # bytes
+
+    @property
+    def is_pdf(self) -> bool:
+        return self.name.lower().endswith(".pdf")
+
+
 def _strip_html(text: str) -> str:
     """Very light HTML -> text for capture bodies."""
     text = re.sub(r"(?is)<(script|style).*?</\1>", "", text)
@@ -100,6 +111,44 @@ class ZohoMailProvider:
                 )
             )
         return items
+
+    def list_attachments(self, item: MailItem) -> list[Attachment]:
+        aid = self.account_id()
+        url = (
+            f"{self._base()}/accounts/{aid}/folders/{item.folder_id}"
+            f"/messages/{item.message_id}/attachmentinfo"
+        )
+        data = self._get(url).get("data", {})
+        raw = data.get("attachments") if isinstance(data, dict) else data
+        out = []
+        for a in raw or []:
+            out.append(
+                Attachment(
+                    attachment_id=str(a.get("attachmentId", "")),
+                    name=a.get("attachmentName", "") or "",
+                    size=int(a.get("attachmentSize", 0) or 0),
+                )
+            )
+        return out
+
+    def download_attachment(self, item: MailItem, att: Attachment) -> bytes:
+        """Raw attachment bytes. Needs an octet-stream Accept, so it can't reuse
+        the JSON _get helper."""
+        aid = self.account_id()
+        url = (
+            f"{self._base()}/accounts/{aid}/folders/{item.folder_id}"
+            f"/messages/{item.message_id}/attachments/{att.attachment_id}"
+        )
+        token = get_access_token(self.cfg)
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Zoho-oauthtoken {token}",
+                "Accept": "application/octet-stream",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.read()
 
     def message_content(self, item: MailItem) -> str:
         aid = self.account_id()

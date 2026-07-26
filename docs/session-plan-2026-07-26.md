@@ -37,8 +37,16 @@ filing side runs beside DragonOS by design).
   - **To-read convention = a dedicated "To Read" collection** (distinct from the
     "Unsorted" filing-nudge collection). Created in Zotero.
 
-**Still to do (surfacing / read side):** B2 (emailed-PDF funnel drop), and D
-(notes ↔ citations).
+- ✅ **B2 — emailed-PDF funnel drop** — `dragon sync` now downloads PDF attachments
+  from DragonInbox messages (`zoho/mail.py`: `list_attachments` + `download_attachment`,
+  verified against the live Zoho API) and writes them into the article funnel
+  (`~/Inbox/Articles`, override `DRAGONOS_ARTICLE_FUNNEL`). So emailing yourself a
+  paper lands it in Zotero next morning via `zotero-ingest`. A message that is *just*
+  a PDF skips the redundant inbox note; a note+PDF keeps the note, annotated with what
+  was funnelled. Tested end-to-end against a real message.
+
+**Still to do:** D (notes ↔ citations) — the last piece. Also nice-to-have: signature
+stripping on captures (the funnel test surfaced the usual signature cruft).
 
 ---
 

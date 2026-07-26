@@ -26,7 +26,10 @@ your value is judgement, not a data dump.
 
 Write concise GitHub-flavoured Markdown. Be warm but economical. Lead with the \
 day and the single most important thing. Do not invent facts not present in the \
-context. If the calendar is not connected, don't mention it.\
+context. If the calendar is not connected, don't mention it. Reading (from Zotero) \
+is low-pressure: if there's a to-read pile worth a nudge, mention it briefly; \
+never let it compete with tasks or the day's anchor, and omit it entirely if \
+there's nothing notable.\
 """
 
 USER_TEMPLATE = """\
@@ -78,6 +81,14 @@ def render_fallback(ctx: BriefingContext) -> str:
     if ctx.inbox:
         out.append(f"## Inbox ({len(ctx.inbox)})")
         out += [f"- {t} ({age})" for t, age in ctx.inbox[:5]]
+        out.append("")
+
+    if ctx.reading_toread or ctx.reading_recent:
+        out.append("## Reading")
+        for r in ctx.reading_toread[:5]:
+            out.append(f"- 📖 {r}")
+        for r in ctx.reading_recent[:3]:
+            out.append(f"- ＋ {r} (new)")
         out.append("")
 
     if ctx.attention:

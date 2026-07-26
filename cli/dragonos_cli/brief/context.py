@@ -31,6 +31,8 @@ class BriefingContext:
     attention: list[str] = field(default_factory=list)
     calendar: list[str] = field(default_factory=list)  # rendered event lines
     calendar_status: str = "not connected"
+    reading_recent: list[str] = field(default_factory=list)  # rendered lines
+    reading_toread: list[str] = field(default_factory=list)
 
     @property
     def weekday(self) -> str:
@@ -57,6 +59,27 @@ def _calendar_lines() -> tuple[list[str], str]:
         loc = f" @ {ev.location}" if ev.location else ""
         lines.append(f"{ev.time_label()} {ev.title}{loc}")
     return lines, "connected"
+
+
+def _reading_lines() -> tuple[list[str], list[str]]:
+    """Return (recently-added lines, to-read lines) from Zotero. Empty on any
+    failure or when the library isn't present -- reading must never break the
+    briefing."""
+    try:
+        from ..reading import ZoteroReader
+
+        reader = ZoteroReader()
+        if not reader.available():
+            return [], []
+        toread_items = reader.to_read(limit=12)
+        toread_titles = {i.title for i in toread_items}
+        toread = [f"{i.title} ({i.kind})" for i in toread_items]
+        # Don't repeat a to-read item under "recently added".
+        recent = [f"{i.title} ({i.kind})" for i in reader.recent(days=14, limit=8)
+                  if i.title not in toread_titles]
+        return recent, toread
+    except Exception:
+        return [], []
 
 
 def gather_context() -> BriefingContext:
@@ -93,6 +116,7 @@ def gather_context() -> BriefingContext:
         ctx.attention.append(f"{len(stale)} stale projects")
 
     ctx.calendar, ctx.calendar_status = _calendar_lines()
+    ctx.reading_recent, ctx.reading_toread = _reading_lines()
     return ctx
 
 
@@ -128,6 +152,17 @@ def render_context_block(ctx: BriefingContext) -> str:
     lines.append("INBOX (unprocessed captures):")
     lines += [f"  {t} ({age})" for t, age in ctx.inbox] or ["  (empty)"]
     lines.append("")
+
+    if ctx.reading_toread or ctx.reading_recent:
+        lines.append("")
+        lines.append("READING (Zotero):")
+        if ctx.reading_toread:
+            lines.append("  To read:")
+            lines += [f"    {r}" for r in ctx.reading_toread]
+        if ctx.reading_recent:
+            lines.append("  Recently added:")
+            lines += [f"    {r}" for r in ctx.reading_recent]
+        lines.append("")
 
     lines.append("ATTENTION:")
     lines += [f"  {a}" for a in ctx.attention] or ["  (nothing flagged)"]

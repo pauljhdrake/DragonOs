@@ -25,9 +25,20 @@ filing side runs beside DragonOS by design).
   enabled.
 - ✅ **First real import** — the 8 backlogged PDFs → 4 articles (full metadata) +
   4 documents (Unsorted). Library now 283 top-level items. Funnel drained.
+- ✅ **B1 — Zotero → briefing** — `cli/dragonos_cli/reading.py` (`ZoteroReader`) +
+  a READING block in `brief/context.py` / `brief/engine.py`. Two strands: a curated
+  **"To Read"** collection + recently-added (deduped against To Read). LLM guided to
+  treat reading as low-pressure; rule-based fallback also renders it. Verified live.
+  - **Read source = Zotero Web API** (decided mid-build). Testing showed the local
+    `zotero.sqlite` lags the cloud until Zotero desktop syncs — bad for a headless
+    06:30 brief. The reader now hits the same Web API ingestion uses (stdlib
+    `urllib`, no new dep; creds from `~/.config/zotero-sync/config`). Always current,
+    fully headless. Best-effort: no key / offline → reading is simply absent.
+  - **To-read convention = a dedicated "To Read" collection** (distinct from the
+    "Unsorted" filing-nudge collection). Created in Zotero.
 
-**Still to do (surfacing / read side):** B1 (`ZoteroProvider` → briefing), the
-to-read convention it needs, and B2 (emailed-PDF funnel drop). See below.
+**Still to do (surfacing / read side):** B2 (emailed-PDF funnel drop), and D
+(notes ↔ citations).
 
 ---
 

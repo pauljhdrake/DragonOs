@@ -1,9 +1,33 @@
 # DragonOS Development Plan — 2026-07-26
 
-Planning session (no code written). Sets direction for the next build: **morning
-automation**, **filing-system integration**, and **Zotero integration**. The
-unifying idea: DragonOS becomes the *cognitive layer over the filing pipeline
-Paul already built*, rather than a parallel island with its own separate inbox.
+Planning + build session. Sets direction for **morning automation**,
+**filing-system integration**, and **Zotero integration**. The unifying idea:
+DragonOS becomes the *cognitive layer over the filing pipeline Paul already built*,
+rather than a parallel island with its own separate inbox.
+
+---
+
+## 0. Done this session (2026-07-26)
+
+Both build targets shipped and verified. Tooling lives **outside the repo** (the
+filing side runs beside DragonOS by design).
+
+- ✅ **Morning briefing automation** — `~/.config/systemd/user/dragonos-brief.{service,timer}`
+  runs `dragon brief` at **06:30 daily** (`Persistent=true`). Env solved via
+  `fish -lc` (login fish already exports `ANTHROPIC_API_KEY` / `DRAGONOS_LLM_MODEL`
+  — no EnvironmentFile, no secret duplicated). Enabled; one-shot run validated
+  (exit 0, briefing saved).
+- ✅ **Folder→Zotero outlet** — `~/.local/bin/zotero-ingest` (self-contained `uv`
+  PEP-723 script, `pyzotero`). Per-file: DOI → **Journal Article** (Crossref
+  metadata); no DOI → **Document** in the **"Unsorted"** collection, tagged
+  `unsorted`. Imported files move to `~/Inbox/.imported/`. Creds in
+  `~/.config/zotero-sync/config` (0600). Timer `zotero-ingest.timer` at 06:00 daily,
+  enabled.
+- ✅ **First real import** — the 8 backlogged PDFs → 4 articles (full metadata) +
+  4 documents (Unsorted). Library now 283 top-level items. Funnel drained.
+
+**Still to do (surfacing / read side):** B1 (`ZoteroProvider` → briefing), the
+to-read convention it needs, and B2 (emailed-PDF funnel drop). See below.
 
 ---
 

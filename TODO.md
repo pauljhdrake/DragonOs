@@ -1,115 +1,45 @@
-# DragonOS - Development Status
+# DragonOS — Development Status
 
-## ✅ Completed (2025-12-22)
+A working daily driver: CLI + Textual TUI, AI-synthesised briefing, two-way Zoho
+(calendar / tasks / mail), and Zotero reading + citations. This file is the lean,
+forward-looking list — history lives in `docs/session-summary-*.md` and
+`docs/session-plan-2026-07-26.md`.
 
-### Core Features
-- ✅ Task management system (`dragon task add/list/done`)
-- ✅ Enhanced briefing dashboard with:
-  - Today's focus
-  - Task list (overdue, today, upcoming)
-  - Yesterday's wins (from daily log)
-  - Encouraging prompts
-  - Attention needed summary
-  - **Dragon display** (emoji 🐉 or ASCII art)
-- ✅ Interactive inbox processing (`dragon process`)
-  - Convert to task
-  - Create new project
-  - Save as knowledge note
-  - Add to existing project
-  - Delete or skip
-- ✅ Handwritten notes workflow documented
-  - **Multiple capture methods** (attachment icon, share to Obsidian, or file-based)
-  - Sync via Syncthing
-  - Process with `dragon unprocessed` and manual extraction
+## Working today
 
-### Documentation
-- ✅ Updated quickstart guide
-- ✅ Updated workflow guide with handwritten notes section
-- ✅ Updated command reference
-- ✅ Dragon display configuration documented
-- ✅ Multiple Obsidian capture methods documented
+- CLI (`dragon …`) + Textual dashboard (`dragon tui`)
+- AI briefing (pluggable LLM; rule-based fallback offline) + morning `systemd` timer
+- Inbox capture & triage — CLI and in-TUI (`p`): task / project / knowledge / archive / delete
+- Tasks two-way with Zoho ToDo; Zoho calendar + email-to-self capture
+- Zotero: reading strand in the briefing, `dragon cite`, emailed-PDF → funnel → library
 
-## 🚧 In Progress / Next Steps
+## Next / open
 
-### High Priority
-- [ ] **System reminders** - Desktop notifications for:
-  - Weekly/monthly reviews
-  - Daily morning prompt (optional)
-  - Consider systemd timer or simple cron job
-  
-- [ ] **Calendar integration** (future)
-  - User wants Zoho calendar integration eventually
-  - For now, simple due dates on tasks work
-  
-### Nice to Have
-- [ ] **Improve task display in daily logs**
-  - Parse tasks from daily logs into briefing
-  - Show today's log tasks alongside task system tasks
-  
-- [ ] **Better project management**
-  - Add tasks directly to projects (not just global task list)
-  - Project templates for common workflows
-  
-- [ ] **Search functionality**
-  - `dragon search <term>` across all notes
-  - Would help with "where did I write about X?"
+- [ ] **Signature stripping** on email captures — sender signatures bleed into notes
+- [ ] **Tasks in daily logs** — parse `- [ ]` items from daily logs into the briefing
+- [ ] **`dragon search <term>`** — full-text across notes ("where did I write about X?")
+- [ ] **Project management** — add tasks directly to projects; project templates
+- [ ] **Handwriting → digital** — emailed photo attachments → `90_handwritten_raw/` +
+      vision transcription (the phone-camera path; `dragon sync` handles text/PDF today)
+- [ ] **Local LLM provider** — evaluate Ollama etc. behind the existing `LLMProvider` seam
 
-### Open Questions
-- [ ] **Evening reflection** - Still optional? Make it easier to skip without guilt?
-- [ ] **Morning routine timing** - User has erratic schedule, needs flexibility
-- [ ] **Mobile workflow** - Obsidian mobile is "ok but not enjoying it much"
-  - Consider: is there a better mobile capture method?
-  - Or just lean into CLI being the primary interface?
+## Open questions
 
-## Current Status (User Feedback)
+- Mobile workflow — Obsidian mobile is tolerated, not loved. Lean harder into
+  CLI + email capture, or find a better mobile path?
+- Evening reflection — keep optional; make skipping frictionless and guilt-free.
+- Morning routine timing — schedule is erratic; keep the briefing quick and flexible.
 
-### What's Working
-- CLI is preferred interface
-- Capture is working (CLI + Obsidian)
-- Syncthing syncing properly
-- Weekly review is due tomorrow - good test!
+## Someday / maybe
 
-### What Needs Work
-1. **Schedule erratic** - hard to find consistent time for morning routine
-   - Solution: Make briefing quick and flexible
-   - No judgment for skipping days
-   
-2. **Inbox processing unclear** - NOW FIXED ✅
-   - `dragon process` provides interactive workflow
-   
-3. **Handwritten notes unclear** - NOW DOCUMENTED ✅
-   - See quickstart and workflow guides
-   
-4. **Need dashboard/summary** - NOW BUILT ✅
-   - Enhanced briefing shows everything at a glance
-   
-5. **Want scheduling/calendar** - BASIC VERSION BUILT ✅
-   - Tasks can have due dates
-   - Briefing shows overdue/today/upcoming
-   - Full calendar integration can wait
+- Local-only web interface or PWA
+- Analytics / insights from daily logs; habit tracking
+- Voice capture + transcription
 
-## Testing Needed
+## Design principles (load-bearing)
 
-Before declaring Phase 1 complete:
-- [ ] User tests full weekly review workflow
-- [ ] Inbox processing with real data
-- [ ] Task management for a week
-- [ ] Handwritten notes capture and process
-- [ ] Gather feedback on briefing dashboard
-
-## Phase 2 Ideas (Future)
-
-- Web interface (optional, local-only)
-- Better mobile app (or PWA)
-- Analytics/insights from daily logs
-- Habit tracking
-- Integration with external calendars
-- Voice capture (transcription)
-- AI-assisted summarization of notes
-
-## Notes
-
-- System is designed for ADHD/neurodivergent users
-- "Partial use still produces value" - core principle
-- No failure states - system should work even with inconsistent use
-- User owns all data, local-first
+- Replace discipline with structure
+- Partial, inconsistent use still produces value
+- No failure states, no nagging
+- Local-first — you own your data (it's just files)
+- Built for an ADHD / neurodivergent working style

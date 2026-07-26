@@ -5,6 +5,7 @@ import click
 from .commands.brief import brief
 from .commands.briefing import briefing
 from .commands.capture import add
+from .commands.cite import cite
 from .commands.daily import new, today
 from .commands.process import process
 from .commands.review import inbox, projects, review, stale, unprocessed
@@ -40,6 +41,7 @@ cli.add_command(tui)
 cli.add_command(zoho)
 cli.add_command(brief)
 cli.add_command(sync)
+cli.add_command(cite)
 
 
 def main():

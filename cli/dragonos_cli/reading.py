@@ -18,11 +18,13 @@ Surfaces two strands:
 from __future__ import annotations
 
 import datetime as dt
+import html
 import json
 import os
+import re
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 CONFIG_FILE = Path.home() / ".config" / "zotero-sync" / "config"
@@ -45,6 +47,43 @@ class ReadingItem:
                 "document": "document", "report": "document",
                 "book": "book", "bookSection": "chapter",
                 "thesis": "thesis"}.get(self.item_type, "item")
+
+
+@dataclass
+class Citation:
+    key: str
+    title: str
+    item_type: str
+    creators: list[str] = field(default_factory=list)  # surnames, in order
+    year: str = ""
+    container: str = ""  # journal / book / publisher
+
+    def select_link(self) -> str:
+        """A zotero://select URI that opens this item in the Zotero app."""
+        return f"zotero://select/library/items/{self.key}"
+
+    def authors_short(self) -> str:
+        if not self.creators:
+            return ""
+        if len(self.creators) == 1:
+            return self.creators[0]
+        if len(self.creators) == 2:
+            return f"{self.creators[0]} & {self.creators[1]}"
+        return f"{self.creators[0]} et al."
+
+    def summary(self) -> str:
+        """Human one-liner: 'Lo et al., J Plast … (2012)'."""
+        bits = [self.authors_short()] if self.creators else []
+        if self.container:
+            bits.append(self.container)
+        line = ", ".join(bits)
+        if self.year:
+            line = f"{line} ({self.year})" if line else f"({self.year})"
+        return line
+
+    def markdown(self) -> str:
+        """A pasteable Markdown link back into Zotero."""
+        return f"[{self.title}]({self.select_link()})"
 
 
 def _load_creds() -> tuple[str, str] | None:
@@ -130,3 +169,33 @@ class ZoteroReader:
             "sort": "dateAdded", "direction": "desc", "limit": limit,
         })
         return self._to_items(raw)[:limit]
+
+    def search(self, query: str, limit: int = 8) -> list[Citation]:
+        """Search the library (title / creator / year) for citation linking."""
+        raw = self._get("items", {
+            "q": query, "qmode": "titleCreatorYear",
+            "itemType": "-attachment", "limit": limit,
+        })
+        out = []
+        for it in raw:
+            d = it.get("data", {})
+            if d.get("itemType") in _SKIP_TYPES:
+                continue
+            creators = [
+                html.unescape(c.get("lastName") or c.get("name") or "")
+                for c in d.get("creators", [])
+                if c.get("creatorType", "author") == "author"
+            ]
+            m = re.search(r"\d{4}", d.get("date", "") or "")
+            out.append(Citation(
+                key=it.get("key", ""),
+                title=html.unescape(d.get("title") or "(untitled)"),
+                item_type=d.get("itemType", ""),
+                creators=[c for c in creators if c],
+                year=m.group(0) if m else "",
+                container=html.unescape(
+                    d.get("publicationTitle") or d.get("bookTitle")
+                    or d.get("publisher") or ""
+                ),
+            ))
+        return out

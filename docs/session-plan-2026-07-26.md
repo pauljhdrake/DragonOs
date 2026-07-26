@@ -45,8 +45,16 @@ filing side runs beside DragonOS by design).
   a PDF skips the redundant inbox note; a note+PDF keeps the note, annotated with what
   was funnelled. Tested end-to-end against a real message.
 
-**Still to do:** D (notes ↔ citations) — the last piece. Also nice-to-have: signature
-stripping on captures (the funnel test surfaced the usual signature cruft).
+- ✅ **D — notes ↔ citations** — `dragon cite <query>` searches the library (Web API,
+  title/creator/year) and prints pasteable Markdown links back into Zotero
+  (`zotero://select/library/items/<key>`), with author/journal/year summaries. Copies
+  the top match to the clipboard (`wl-copy`/`xclip`), and `--into daily` appends it
+  under a References section in today's log. `reading.py` gained a `Citation` type +
+  `search()`.
+
+**The Zotero arc is complete** (ingest → library → briefing → citations). Remaining
+nice-to-have only: signature stripping on email captures (the funnel test surfaced
+the usual signature cruft).
 
 ---
 

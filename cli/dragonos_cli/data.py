@@ -69,8 +69,13 @@ def get_today_focus() -> str | None:
             continue
         elif line.startswith("## ") and in_focus:
             break
-        elif in_focus and line.strip() and not line.startswith("What matters"):
-            focus_lines.append(line.strip())
+        elif in_focus and line.strip():
+            stripped = line.strip()
+            # Skip the italic placeholder prompt and empty bullets.
+            if stripped.startswith(("_", "*", "What matters")):
+                continue
+            if stripped.lstrip("- ").strip():
+                focus_lines.append(stripped)
 
     if focus_lines:
         return focus_lines[0].lstrip("- ")

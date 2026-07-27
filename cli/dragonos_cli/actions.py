@@ -4,7 +4,7 @@ Keeping these in one place means the dashboard and the `dragon` commands
 create identical files (same inbox format, same daily template).
 """
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .config import (
@@ -14,12 +14,21 @@ from .config import (
     INBOX_DIR,
     KNOWLEDGE_DIR,
     META_DIR,
+    MONTHLY_DIR,
     PROJECTS_DIR,
+    WEEKLY_DIR,
     ensure_structure,
 )
 from .tasks import Task, parse_friendly_date
 from .tasksource import get_backend
-from .utils import read_body, today_str
+from .utils import (
+    iso_week_str,
+    month_str,
+    parse_date,
+    read_body,
+    read_frontmatter,
+    today_str,
+)
 
 DAILY_TEMPLATE = """---
 date: {date}
@@ -30,7 +39,13 @@ energy:
 
 ## Focus
 
-What matters most today?
+_The one thing that makes today a win:_
+
+-
+
+## Log
+
+_Timestamped scratch -- decisions, blockers, what happened. Capture, don't compose._
 
 -
 
@@ -38,12 +53,11 @@ What matters most today?
 
 - [ ]
 
-## Notes
+## Shutdown
 
-## End of Day
-
-*What worked? What didn't? What carries forward?*
-
+- **Win:**
+- **Friction:**
+- **Carry:**
 """
 
 
@@ -65,6 +79,187 @@ def ensure_today_log() -> Path:
     if not path.exists():
         path.write_text(DAILY_TEMPLATE.format(date=today_str()))
     return path
+
+
+# -- weekly / monthly review notes ----------------------------------------- #
+
+WEEKLY_TEMPLATE = """---
+type: weekly-review
+week: {week}
+created: {date}
+---
+
+# Week of {date} ({week})
+
+## Story of the week
+
+_2-3 sentences. What actually happened?_
+
+
+## Signal
+
+_Harvested from this week's daily logs._
+
+{signal}
+
+## Projects
+
+_Status changes, what stalled, blocked vs. just forgotten._
+
+
+## Next week
+
+- Focus:
+- Carry-overs:
+"""
+
+MONTHLY_TEMPLATE = """---
+type: monthly-review
+month: {month}
+created: {date}
+---
+
+# {month} review
+
+## Themes
+
+_What did the weeklies keep circling? Name 2-4 threads._
+
+
+## This month's weekly reviews
+
+{weeklies}
+
+## Energy & capacity
+
+_The monthly arc. Which stretches were good, and why?_
+
+{energy}
+
+## Projects: the honest cut
+
+_Progressed / archive / kill. Killing counts._
+
+
+## Governance
+
+_Decisions made, risks accepted, lessons -- from 40_governance/._
+
+
+## System adjustment
+
+_Where did DragonOS itself create friction? One change for next month._
+"""
+
+
+def _daily_logs_since(days: int) -> list[Path]:
+    """Daily-log files (YYYY-MM-DD.md) from the last `days` days, oldest first."""
+    if not DAILY_DIR.exists():
+        return []
+    cutoff = date.today() - timedelta(days=days)
+    found = []
+    for f in DAILY_DIR.glob("*.md"):
+        if f.name.startswith("_"):
+            continue
+        d = parse_date(f.stem)
+        if d is not None and d >= cutoff:
+            found.append((d, f))
+    return [f for _, f in sorted(found)]
+
+
+def harvest_dailies(days: int) -> dict:
+    """Pull energy numbers and Win/Friction/Carry lines from recent daily logs."""
+    energies: list[tuple[str, object]] = []
+    buckets: dict[str, list[tuple[str, str]]] = {"Win": [], "Friction": [], "Carry": []}
+
+    for f in _daily_logs_since(days):
+        stamp = f.stem
+        energy = read_frontmatter(f).get("energy")
+        if energy not in (None, ""):
+            energies.append((stamp, energy))
+        for line in f.read_text().splitlines():
+            s = line.strip()
+            for label in buckets:
+                marker = f"**{label}:**"
+                if marker in s:
+                    text = s.split(marker, 1)[1].strip()
+                    if text:
+                        buckets[label].append((stamp, text))
+
+    return {"energies": energies, **buckets}
+
+
+def _energy_summary(energies: list[tuple[str, object]]) -> str:
+    """A one-line energy readout, with an average over the numeric values."""
+    if not energies:
+        return "_(none logged)_"
+    values = ", ".join(f"{v}" for _, v in energies)
+    nums = [v for _, v in energies if isinstance(v, (int, float))]
+    avg = f" (avg {sum(nums) / len(nums):.1f})" if nums else ""
+    return f"{values}{avg}"
+
+
+def _format_signal(harvest: dict) -> str:
+    """Render harvested daily signal as a pre-filled Markdown block."""
+    lines = [f"**Energy:** {_energy_summary(harvest['energies'])}", ""]
+    for label, heading in (("Win", "Wins"), ("Friction", "Recurring friction")):
+        lines.append(f"**{heading}:**")
+        items = harvest[label]
+        if items:
+            lines += [f"- {text} _({stamp})_" for stamp, text in items]
+        else:
+            lines.append("- _(none logged)_")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def create_weekly_note() -> Path:
+    """Create this week's review note, pre-filled with the week's daily signal."""
+    ensure_structure(DRAGONOS_HOME)
+    WEEKLY_DIR.mkdir(parents=True, exist_ok=True)
+    dest = WEEKLY_DIR / f"{iso_week_str()}.md"
+    if not dest.exists():
+        dest.write_text(
+            WEEKLY_TEMPLATE.format(
+                week=iso_week_str(),
+                date=today_str(),
+                signal=_format_signal(harvest_dailies(7)),
+            )
+        )
+    return dest
+
+
+def _weekly_note_links(days: int) -> str:
+    """Bullet list of recent weekly-review notes, or a placeholder if none."""
+    if not WEEKLY_DIR.exists():
+        return "- _(no weekly reviews yet)_"
+    cutoff = date.today() - timedelta(days=days)
+    notes = [
+        f
+        for f in sorted(WEEKLY_DIR.glob("*.md"))
+        if not f.name.startswith("_")
+        and date.fromtimestamp(f.stat().st_mtime) >= cutoff
+    ]
+    if not notes:
+        return "- _(no weekly reviews this month)_"
+    return "\n".join(f"- [[{f.stem}]]" for f in notes)
+
+
+def create_monthly_note() -> Path:
+    """Create this month's review note, pointing at the month's weekly reviews."""
+    ensure_structure(DRAGONOS_HOME)
+    MONTHLY_DIR.mkdir(parents=True, exist_ok=True)
+    dest = MONTHLY_DIR / f"{month_str()}.md"
+    if not dest.exists():
+        dest.write_text(
+            MONTHLY_TEMPLATE.format(
+                month=month_str(),
+                date=today_str(),
+                weeklies=_weekly_note_links(30),
+                energy=f"**Energy:** {_energy_summary(harvest_dailies(30)['energies'])}",
+            )
+        )
+    return dest
 
 
 def add_task(title: str, due_input: str = "") -> Task:

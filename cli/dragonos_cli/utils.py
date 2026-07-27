@@ -15,6 +15,19 @@ def today_str() -> str:
     return date.today().isoformat()
 
 
+def iso_week_str(d: Optional[date] = None) -> str:
+    """Return the ISO week as YYYY-Www (e.g. 2026-W30)."""
+    d = d or date.today()
+    year, week, _ = d.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def month_str(d: Optional[date] = None) -> str:
+    """Return the calendar month as YYYY-MM."""
+    d = d or date.today()
+    return d.strftime("%Y-%m")
+
+
 def parse_date(date_str: str) -> Optional[date]:
     """Parse a YYYY-MM-DD string to a date object."""
     try:

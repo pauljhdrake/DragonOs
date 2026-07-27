@@ -4,6 +4,7 @@ from pathlib import Path
 
 import click
 
+from ..actions import create_monthly_note, create_weekly_note
 from ..config import (
     DRAGONOS_HOME,
     HANDWRITTEN_DIR,
@@ -199,7 +200,10 @@ def unprocessed():
 
 @click.command("review")
 @click.argument("review_type", type=click.Choice(["weekly", "monthly"]))
-def review(review_type: str):
+@click.option(
+    "--no-edit", is_flag=True, help="Write the review note without opening the editor"
+)
+def review(review_type: str, no_edit: bool):
     """Start a weekly or monthly review."""
     ensure_structure(DRAGONOS_HOME)
 
@@ -209,8 +213,10 @@ def review(review_type: str):
 
     if review_type == "weekly":
         _weekly_review()
+        note = create_weekly_note()
     else:
         _monthly_review()
+        note = create_monthly_note()
 
     reviews = load_reviews_meta(META_DIR)
     reviews[review_type]["last"] = today_str()
@@ -225,7 +231,11 @@ def review(review_type: str):
 
     click.echo()
     click.secho(f"{review_type.capitalize()} review complete!", fg="green", bold=True)
+    click.echo(f"Review note: {note}")
     click.echo(f"Next due: {next_due.isoformat()}")
+
+    if not no_edit:
+        open_in_editor(note, get_editor())
 
 
 def _weekly_review():

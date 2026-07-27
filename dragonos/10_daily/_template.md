@@ -1,23 +1,28 @@
 ---
 date: {{date}}
-energy: 
+energy:
 ---
 
 # {{date}}
 
 ## Focus
 
-What matters most today?
+_The one thing that makes today a win:_
 
-- 
+-
+
+## Log
+
+_Timestamped scratch -- decisions, blockers, what happened. Capture, don't compose._
+
+-
 
 ## Tasks
 
-- [ ] 
+- [ ]
 
-## Notes
+## Shutdown
 
-## End of Day
-
-*What worked? What didn't? What carries forward?*
-
+- **Win:**
+- **Friction:**
+- **Carry:**

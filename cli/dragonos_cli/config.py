@@ -102,6 +102,8 @@ def ensure_structure(base: Path) -> None:
 DRAGONOS_HOME = get_dragonos_home()
 INBOX_DIR = DRAGONOS_HOME / "00_inbox"
 DAILY_DIR = DRAGONOS_HOME / "10_daily"
+WEEKLY_DIR = DAILY_DIR / "weekly"
+MONTHLY_DIR = DAILY_DIR / "monthly"
 PROJECTS_DIR = DRAGONOS_HOME / "20_projects"
 KNOWLEDGE_DIR = DRAGONOS_HOME / "30_knowledge"
 GOVERNANCE_DIR = DRAGONOS_HOME / "40_governance"

@@ -6,7 +6,7 @@ from .commands.brief import brief
 from .commands.briefing import briefing
 from .commands.capture import add
 from .commands.cite import cite
-from .commands.daily import new, today
+from .commands.daily import log, new, today
 from .commands.process import process
 from .commands.review import inbox, projects, review, stale, unprocessed
 from .commands.sync import sync
@@ -29,6 +29,7 @@ def cli(ctx):
 # Register commands
 cli.add_command(new)
 cli.add_command(today)
+cli.add_command(log)
 cli.add_command(add)
 cli.add_command(task)
 cli.add_command(process)

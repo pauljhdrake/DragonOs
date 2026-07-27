@@ -81,6 +81,45 @@ def ensure_today_log() -> Path:
     return path
 
 
+def append_to_log(text: str, when: datetime | None = None) -> Path:
+    """Append a timestamped bullet under today's ``## Log`` section.
+
+    Creates today's log from the template first if it doesn't exist. The
+    timestamp is generated here, so callers only supply the text.
+    """
+    path = ensure_today_log()
+    when = when or datetime.now()
+    entry = f"- {when.strftime('%H:%M')} {text.strip()}"
+
+    lines = path.read_text().splitlines()
+
+    # Locate the ## Log heading. Older logs may not have one -- append a
+    # section rather than losing the entry.
+    start = next((i for i, ln in enumerate(lines) if ln.strip() == "## Log"), None)
+    if start is None:
+        block = [""] if lines and lines[-1].strip() else []
+        lines += block + ["## Log", "", entry, ""]
+        path.write_text("\n".join(lines).rstrip() + "\n")
+        return path
+
+    # The section runs until the next ## heading (or end of file).
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
+        len(lines),
+    )
+
+    section = lines[start + 1 : end]
+    section = [ln for ln in section if ln.strip() != "-"]  # drop template placeholder
+    while section and not section[-1].strip():  # trim trailing blanks
+        section.pop()
+    if section and section[-1].lstrip().startswith("_"):  # keep prompt readable
+        section.append("")
+    section += [entry, ""]
+
+    path.write_text("\n".join(lines[: start + 1] + section + lines[end:]).rstrip() + "\n")
+    return path
+
+
 # -- weekly / monthly review notes ----------------------------------------- #
 
 WEEKLY_TEMPLATE = """---

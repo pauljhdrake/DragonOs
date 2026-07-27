@@ -1,10 +1,11 @@
-"""Daily log commands - new, today."""
+"""Daily log commands - new, today, log."""
 
+from datetime import datetime
 from pathlib import Path
 
 import click
 
-from ..actions import DAILY_TEMPLATE
+from ..actions import DAILY_TEMPLATE, append_to_log
 from ..config import DAILY_DIR, DRAGONOS_HOME, ensure_structure, get_editor
 from ..utils import open_in_editor, today_str
 
@@ -34,6 +35,21 @@ def new(no_edit: bool):
     if not no_edit:
         editor = get_editor()
         open_in_editor(daily_file, editor)
+
+
+@click.command("log")
+@click.argument("text", nargs=-1, required=True)
+def log(text: tuple[str, ...]):
+    """Append a timestamped line to today's daily log.
+
+    The time is added automatically -- just type the text.
+    Example: dragon log blocked on the Zoho token refresh
+    """
+    content = " ".join(text)
+    now = datetime.now()
+    append_to_log(content, when=now)
+    trimmed = content[:50] + ("..." if len(content) > 50 else "")
+    click.echo(f"Logged {now.strftime('%H:%M')}: {trimmed}")
 
 
 @click.command("today")

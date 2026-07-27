@@ -33,6 +33,7 @@ recent architecture notes.
 | `dragon tui` | Interactive dashboard — Briefing + Dashboard tabs |
 | `dragon brief` | Synthesise today's briefing with the LLM → save + print (`--no-llm`, `--show`) |
 | `dragon new` / `today` | Create / open today's daily log |
+| `dragon log "…"` | Append a timestamped line to today's log (no editor) |
 | `dragon add "…"` | Capture a note to the inbox |
 | `dragon process` | Triage inbox items → task / project / knowledge / archive / delete |
 | `dragon task …` | Add / list / complete / edit tasks (two-way with Zoho ToDo) |
@@ -42,8 +43,9 @@ recent architecture notes.
 | `dragon review` / `inbox` / `projects` / `stale` / `unprocessed` | Review & housekeeping |
 
 In the **TUI**, each card has scoped keys — e.g. on the Inbox card, `a` captures and
-`p` processes an item (the same triage menu as `dragon process`), and on the Tasks
-card `space` completes and `a` adds.
+`p` processes an item (the same triage menu as `dragon process`), on the Tasks
+card `space` completes and `a` adds, and on the Focus card `l` appends a
+timestamped line to today's log.
 
 ## Integrations
 

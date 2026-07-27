@@ -277,6 +277,16 @@ class DragonApp(App):
     def edit_focus(self) -> None:
         self.open_path(actions.ensure_today_log())
 
+    def log_entry(self) -> None:
+        def done(text: str | None) -> None:
+            if not text:
+                return
+            actions.append_to_log(text)
+            self.refresh_all()
+            self.notify(f"Logged: {text[:30]}", timeout=2)
+
+        self.push_screen(CapturePrompt("Log to today", "What happened?"), done)
+
     def open_path(self, path: Path) -> None:
         editor = get_editor()
         with self.suspend():

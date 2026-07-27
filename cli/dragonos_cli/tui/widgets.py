@@ -102,7 +102,10 @@ class FocusCard(DragonCard):
     """Today's single focus, pulled from the daily log. Enter edits it."""
 
     title = "🎯 Focus"
-    BINDINGS = [("enter", "edit_focus", "Set focus")]
+    BINDINGS = [
+        ("enter", "edit_focus", "Set focus"),
+        ("l", "log", "Log"),
+    ]
 
     def build(self) -> Text:
         t = Text()
@@ -120,6 +123,9 @@ class FocusCard(DragonCard):
 
     def action_edit_focus(self) -> None:
         self.app.edit_focus()
+
+    def action_log(self) -> None:
+        self.app.log_entry()
 
 
 class AttentionCard(DragonCard):
